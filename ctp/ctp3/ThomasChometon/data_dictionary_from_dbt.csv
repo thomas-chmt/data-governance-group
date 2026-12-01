@@ -1,0 +1,85 @@
+model,column,description,pii,classification,model_owner,domain,tier
+stg_customers,customer_id,"**Customer** — a customer account registered on ShopFast, identified by `customer_id`. One person may own several accounts (same email).
+Rule: one row in `stg_customers` = one customer account, after removing exact duplicate rows. An account does not need to have ordered.
+Example: on 2026-11-25 there are **1,233** customer accounts, of which **15** have never ordered.
+Owner: Sara Martin (Head of Sales) · Steward: Karim Benali · Status: approved (2026-11-25)
+Personal data: `customer_id` is a pseudonymous identifier, so it is classified *confidential*.",True,confidential,Sara Martin (Head of Sales),customer,gold
+stg_customers,first_name,"Customer first name, trimmed, first letter upper-case (e.g. 'Isabelle').",True,confidential,Sara Martin (Head of Sales),customer,gold
+stg_customers,last_name,"Customer last name, trimmed, first letter upper-case.",True,confidential,Sara Martin (Head of Sales),customer,gold
+stg_customers,email,"Login email, trimmed and lower-cased. Empty for some accounts; the same email can appear on several accounts.",True,confidential,Sara Martin (Head of Sales),customer,gold
+stg_customers,phone,"Phone number as typed by the customer (formats are mixed: +33 6..., 06.12..., 0033...). Empty for some accounts.",True,confidential,Sara Martin (Head of Sales),customer,gold
+stg_customers,birth_date,"Date of birth (DATE). The 4 raw formats (YYYY-MM-DD, DD/MM/YYYY, MM-DD-YYYY, YYYY/MM/DD) are converted to one DATE.",True,restricted,Sara Martin (Head of Sales),customer,gold
+stg_customers,city,City of the postal address. Combined with the birth date it can re-identify a person.,True,confidential,Sara Martin (Head of Sales),customer,gold
+stg_customers,country_code,"Country of the customer as an ISO-2 code (FR, DE, ES, BE), mapped from the 17 raw spellings. Empty when unknown.",False,,Sara Martin (Head of Sales),customer,gold
+stg_customers,signup_date,Date the customer account was created (DATE).,False,,Sara Martin (Head of Sales),customer,gold
+stg_customers,has_marketing_consent,TRUE if the customer agreed to receive marketing emails (GDPR consent). Must be checked before any campaign.,True,confidential,Sara Martin (Head of Sales),customer,gold
+stg_customers,loyalty_tier,"Loyalty programme level, lower-case: bronze, silver, gold or platinum ('Platinium' typo fixed).",False,,Sara Martin (Head of Sales),customer,gold
+stg_products,product_id,Technical identifier of the product.,False,,Head of Merchandising,product,silver
+stg_products,sku,Stock keeping unit: the product reference used in the warehouse.,False,,Head of Merchandising,product,silver
+stg_products,product_name,Commercial name of the product shown on the shop.,False,,Head of Merchandising,product,silver
+stg_products,category,"Product category, first letter upper-case.",False,,Head of Merchandising,product,silver
+stg_products,list_price_eur,"Catalogue price of one unit in EUROS, VAT included, 2 decimals.",False,,Head of Merchandising,product,silver
+stg_products,supplier,"Company that supplies the product (business contact, not personal data).",False,,Head of Merchandising,product,silver
+stg_products,is_active,TRUE if the product is currently sold on the shop.,False,,Head of Merchandising,product,silver
+stg_orders,order_id,"**Order** — one purchase placed by a customer on the web shop, the mobile app or a marketplace, identified by `order_id`, whatever its status.
+Rule: one row in `stg_orders` = one order; duplicate `order_id`s are removed (first occurrence kept). Cancelled orders are still orders but do not count for *active customer*.
+Example: order 700002 was placed via mobile_app, shipped to BE, delivered, for €217.38. There are **5,200** orders in total.
+Owner: Sara Martin (Head of Sales) · Steward: Karim Benali · Status: approved (2026-11-25)",False,,Sara Martin (Head of Sales),sales,gold
+stg_orders,customer_id,Account that placed the order (link to stg_customers.customer_id).,True,confidential,Sara Martin (Head of Sales),sales,gold
+stg_orders,order_date,"Date the order was placed (DATE, YYYY-MM-DD). Known issue: a few orders have no date or a date in the future.",False,,Sara Martin (Head of Sales),sales,gold
+stg_orders,status,"Order life-cycle status, lower-case: pending, shipped, delivered, cancelled, returned ('canceled' fixed).",False,,Sara Martin (Head of Sales),sales,gold
+stg_orders,channel,"Sales channel where the order was placed: web, mobile_app or marketplace.",False,,Sara Martin (Head of Sales),sales,gold
+stg_orders,shipping_country,"Country the order is shipped to, ISO-2 code (FR, BE, DE, ES).",False,,Sara Martin (Head of Sales),sales,gold
+stg_orders,total_amount_eur,"**Gross revenue (EUR)** — total amount paid by the customer for an order, VAT included, shipping included, before refunds.
+Owner: Head of Sales · Steward: Karim Benali · Status: approved (2026-11-10)",False,,Sara Martin (Head of Sales),sales,gold
+stg_payments,payment_id,Technical identifier of the payment event.,False,,Paul Girard (Head of Finance),finance,gold
+stg_payments,order_id,Order paid or refunded by this event (link to stg_orders.order_id).,False,,Paul Girard (Head of Finance),finance,gold
+stg_payments,payment_date,Date the payment was captured or refunded (DATE).,False,,Paul Girard (Head of Finance),finance,gold
+stg_payments,method,"Payment method: card, paypal, apple_pay or bank_transfer.",False,,Paul Girard (Head of Finance),finance,gold
+stg_payments,amount,"Amount of the payment event in EUROS (EUR) with 2 decimals, VAT included - NOT cents. Always positive, the sign is given by payment_status. A switch to cents (x100) is the ShopFast 'cents incident'.",False,,Paul Girard (Head of Finance),finance,gold
+stg_payments,currency,ISO currency code. Only EUR is accepted.,False,,Paul Girard (Head of Finance),finance,gold
+stg_payments,card_last4,"Last 4 digits of the payment card (text, keeps leading zeros). Payment card data: restricted. Known issue: also filled for paypal and bank transfers.",True,restricted,Paul Girard (Head of Finance),finance,gold
+stg_payments,payment_status,"captured = money received from the customer, refunded = money sent back to the customer.",False,,Paul Girard (Head of Finance),finance,gold
+stg_order_items,order_item_id,Technical identifier of the order line.,False,,Sara Martin (Head of Sales),sales,silver
+stg_order_items,order_id,Order this line belongs to (link to stg_orders.order_id).,False,,Sara Martin (Head of Sales),sales,silver
+stg_order_items,product_id,Product sold on this line (link to stg_products.product_id).,False,,Sara Martin (Head of Sales),sales,silver
+stg_order_items,quantity,Number of units of the product on this line.,False,,Sara Martin (Head of Sales),sales,silver
+stg_order_items,unit_price_eur,"Price of one unit in EUROS, VAT included, 2 decimals.",False,,Sara Martin (Head of Sales),sales,silver
+fct_orders,order_id,"**Order** — one purchase placed by a customer on the web shop, the mobile app or a marketplace, identified by `order_id`, whatever its status.
+Rule: one row in `stg_orders` = one order; duplicate `order_id`s are removed (first occurrence kept). Cancelled orders are still orders but do not count for *active customer*.
+Example: order 700002 was placed via mobile_app, shipped to BE, delivered, for €217.38. There are **5,200** orders in total.
+Owner: Sara Martin (Head of Sales) · Steward: Karim Benali · Status: approved (2026-11-25)",False,,Sara Martin (Head of Sales),sales,gold
+fct_orders,customer_id,Account that placed the order (link to dim_customers.customer_id).,True,confidential,Sara Martin (Head of Sales),sales,gold
+fct_orders,order_date,Date the order was placed (DATE).,False,,Sara Martin (Head of Sales),sales,gold
+fct_orders,status,"Order status: pending, shipped, delivered, cancelled, returned.",False,,Sara Martin (Head of Sales),sales,gold
+fct_orders,channel,"Sales channel: web, mobile_app or marketplace.",False,,Sara Martin (Head of Sales),sales,gold
+fct_orders,shipping_country,"Country the order is shipped to, ISO-2 code (FR, BE, DE, ES).",False,,Sara Martin (Head of Sales),sales,gold
+fct_orders,gross_revenue_eur,"**Gross revenue (EUR)** — total amount paid by the customer for an order, VAT included, shipping included, before refunds.
+Owner: Head of Sales · Steward: Karim Benali · Status: approved (2026-11-10)",False,,Sara Martin (Head of Sales),sales,gold
+fct_orders,refunded_eur,"Total refunded to the customer for this order, in EUROS VAT included (sum of 'refunded' payment events). 0 if no refund.",False,,Sara Martin (Head of Sales),sales,gold
+fct_orders,net_revenue_eur,"**Net revenue (EUR)** — what ShopFast really keeps from an order: the amount paid minus refunds, without VAT.
+Formula: `(gross_revenue_eur - refunded_eur) / 1.20`, rounded to 2 decimals. Shipping fees stay in. VAT is never included.
+Example: order 700002, €217.38 paid, no refund → (217.38 − 0) / 1.20 = **€181.15**. Order 700053, €89.62 paid, €89.62 refunded → **€0.00**.
+Owner: Paul Girard (Head of Finance) · Steward: Karim Benali · Status: approved (2026-11-25)
+Sales commissions keep using amounts VAT included: they use `gross_revenue_eur - refunded_eur`, which is not called ""net revenue"".",False,,Sara Martin (Head of Sales),sales,gold
+dim_customers,customer_id,"**Customer** — a customer account registered on ShopFast, identified by `customer_id`. One person may own several accounts (same email).
+Rule: one row in `stg_customers` = one customer account, after removing exact duplicate rows. An account does not need to have ordered.
+Example: on 2026-11-25 there are **1,233** customer accounts, of which **15** have never ordered.
+Owner: Sara Martin (Head of Sales) · Steward: Karim Benali · Status: approved (2026-11-25)
+Personal data: `customer_id` is a pseudonymous identifier, so it is classified *confidential*.",True,confidential,Sara Martin (Head of Sales),customer,gold
+dim_customers,first_name,Customer first name.,True,confidential,Sara Martin (Head of Sales),customer,gold
+dim_customers,last_name,Customer last name.,True,confidential,Sara Martin (Head of Sales),customer,gold
+dim_customers,email,"Login email, trimmed and lower-cased.",True,confidential,Sara Martin (Head of Sales),customer,gold
+dim_customers,country_code,"Country of the customer, ISO-2 code (FR, DE, ES, BE). Empty when unknown.",False,,Sara Martin (Head of Sales),customer,gold
+dim_customers,loyalty_tier,"Loyalty programme level: bronze, silver, gold or platinum.",False,,Sara Martin (Head of Sales),customer,gold
+dim_customers,signup_date,Date the customer account was created (DATE).,False,,Sara Martin (Head of Sales),customer,gold
+dim_customers,has_marketing_consent,TRUE if the customer agreed to receive marketing emails (GDPR consent).,True,confidential,Sara Martin (Head of Sales),customer,gold
+dim_customers,lifetime_orders,"Number of orders ever placed by this account, all statuses included. 0 if the customer never ordered.",False,,Sara Martin (Head of Sales),customer,gold
+dim_customers,last_order_date,"Date of the most recent order of this account, all statuses included. Used to compute the glossary term below — note that the rule excludes cancelled orders.
+
+**Active customer** — a customer account with at least one non-cancelled order in the last 12 months.
+Rule: `count(distinct customer_id)` from orders where `status <> 'cancelled'` and `order_date` in the 12 months before the reference date.
+Example: on 2026-11-25, **1,080** of the 1,233 accounts are active customers.
+Owner: Paul Girard (Head of Finance) — company definition used in the board report, the annual accounts and every dashboard · Steward: Karim Benali · Status: approved (2026-11-25)
+For a 6-month view, use the separate term *recently active customer* — never change this definition.",False,,Sara Martin (Head of Sales),customer,gold
+dim_customers,lifetime_net_revenue_eur,"Sum of the net revenue of all orders of this account, in EUROS without VAT. See the glossary term net revenue.",False,,Sara Martin (Head of Sales),customer,gold

@@ -1,0 +1,7 @@
+exposure:shopfast.churn_prediction_model
+exposure:shopfast.finance_monthly_revenue_report
+exposure:shopfast.sales_dashboard
+shopfast.marts.dim_customers
+shopfast.marts.fct_orders
+shopfast.staging.stg_payments
+source:shopfast.shopfast_raw.payments

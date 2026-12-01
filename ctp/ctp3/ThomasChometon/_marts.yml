@@ -1,0 +1,78 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: "One row per order with gross, refunded and net revenue. Source of the Sales dashboard and the Finance report."
+    meta:
+      owner: "Sara Martin (Head of Sales)"
+      steward: "Karim Benali (Analytics Engineer)"
+      domain: sales
+      tier: gold
+    columns:
+      - name: order_id
+        description: "{{ doc('order') }}"
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: "Account that placed the order (link to dim_customers.customer_id)."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: order_date
+        description: "Date the order was placed (DATE)."
+      - name: status
+        description: "Order status: pending, shipped, delivered, cancelled, returned."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['pending', 'shipped', 'delivered', 'cancelled', 'returned']
+      - name: channel
+        description: "Sales channel: web, mobile_app or marketplace."
+      - name: shipping_country
+        description: "Country the order is shipped to, ISO-2 code (FR, BE, DE, ES)."
+      - name: gross_revenue_eur
+        description: "{{ doc('gross_revenue') }}"
+      - name: refunded_eur
+        description: "Total refunded to the customer for this order, in EUROS VAT included (sum of 'refunded' payment events). 0 if no refund."
+      - name: net_revenue_eur
+        description: "{{ doc('net_revenue') }}"
+
+  - name: dim_customers
+    description: "One row per customer account with its lifetime metrics (number of orders, last order date, lifetime net revenue). Used by the churn-prediction model."
+    meta:
+      owner: "Sara Martin (Head of Sales)"
+      steward: "Karim Benali (Analytics Engineer)"
+      domain: customer
+      tier: gold
+    columns:
+      - name: customer_id
+        description: "{{ doc('customer') }}"
+        tags: ['pii']
+        meta: {classification: confidential}
+        data_tests: [unique, not_null]
+      - name: first_name
+        description: "Customer first name."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: last_name
+        description: "Customer last name."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: email
+        description: "Login email, trimmed and lower-cased."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: country_code
+        description: "Country of the customer, ISO-2 code (FR, DE, ES, BE). Empty when unknown."
+      - name: loyalty_tier
+        description: "Loyalty programme level: bronze, silver, gold or platinum."
+      - name: signup_date
+        description: "Date the customer account was created (DATE)."
+      - name: has_marketing_consent
+        description: "TRUE if the customer agreed to receive marketing emails (GDPR consent)."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: lifetime_orders
+        description: "Number of orders ever placed by this account, all statuses included. 0 if the customer never ordered."
+      - name: last_order_date
+        description: "Date of the most recent order of this account, all statuses included. Used to compute the glossary term below — note that the rule excludes cancelled orders.\n\n{{ doc('active_customer') }}"
+      - name: lifetime_net_revenue_eur
+        description: "Sum of the net revenue of all orders of this account, in EUROS without VAT. See the glossary term net revenue."

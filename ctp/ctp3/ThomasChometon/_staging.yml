@@ -1,0 +1,178 @@
+version: 2
+
+# CTP 3 - Exercise 1: document and govern the staging models.
+# For each model: description, meta (owner, steward, domain, tier); for each column: description,
+# and for personal data: tags: ['pii'] + meta: {classification: confidential|restricted}.
+#
+# Classification used at ShopFast:
+#   confidential = personal data that identifies or contacts a person (name, email, phone, city, customer id, consent)
+#   restricted   = personal data with a higher risk if leaked (birth date, payment card digits) - need-to-know access only
+#   tier gold    = certified, used by executives / tier silver = cleaned, used by analysts
+
+models:
+  - name: stg_customers
+    description: "One row per customer account, cleaned from raw.customers (exact duplicate rows removed, ISO country codes, ISO dates)."
+    meta:
+      owner: "Sara Martin (Head of Sales)"
+      steward: "Karim Benali (Analytics Engineer)"
+      domain: customer
+      tier: gold
+    columns:
+      - name: customer_id
+        description: "{{ doc('customer') }}"
+        tags: ['pii']
+        meta: {classification: confidential}
+        data_tests: [unique, not_null]
+      - name: first_name
+        description: "Customer first name, trimmed, first letter upper-case (e.g. 'Isabelle')."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: last_name
+        description: "Customer last name, trimmed, first letter upper-case."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: email
+        description: "Login email, trimmed and lower-cased. Empty for some accounts; the same email can appear on several accounts."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: phone
+        description: "Phone number as typed by the customer (formats are mixed: +33 6..., 06.12..., 0033...). Empty for some accounts."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: birth_date
+        description: "Date of birth (DATE). The 4 raw formats (YYYY-MM-DD, DD/MM/YYYY, MM-DD-YYYY, YYYY/MM/DD) are converted to one DATE."
+        tags: ['pii']
+        meta: {classification: restricted}
+      - name: city
+        description: "City of the postal address. Combined with the birth date it can re-identify a person."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: country_code
+        description: "Country of the customer as an ISO-2 code (FR, DE, ES, BE), mapped from the 17 raw spellings. Empty when unknown."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['FR', 'DE', 'ES', 'BE']
+      - name: signup_date
+        description: "Date the customer account was created (DATE)."
+      - name: has_marketing_consent
+        description: "TRUE if the customer agreed to receive marketing emails (GDPR consent). Must be checked before any campaign."
+        tags: ['pii']
+        meta: {classification: confidential}
+      - name: loyalty_tier
+        description: "Loyalty programme level, lower-case: bronze, silver, gold or platinum ('Platinium' typo fixed)."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['bronze', 'silver', 'gold', 'platinum']
+
+  - name: stg_orders
+    description: "One row per customer order placed on the web shop, the mobile app or a marketplace (duplicate order_ids removed)."
+    meta:
+      owner: "Sara Martin (Head of Sales)"
+      steward: "Karim Benali (Analytics Engineer)"
+      domain: sales
+      tier: gold
+    columns:
+      - name: order_id
+        description: "{{ doc('order') }}"
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: "Account that placed the order (link to stg_customers.customer_id)."
+        tags: ['pii']
+        meta: {classification: confidential}
+        data_tests: [not_null]
+      - name: order_date
+        description: "Date the order was placed (DATE, YYYY-MM-DD). Known issue: a few orders have no date or a date in the future."
+      - name: status
+        description: "Order life-cycle status, lower-case: pending, shipped, delivered, cancelled, returned ('canceled' fixed)."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['pending', 'shipped', 'delivered', 'cancelled', 'returned']
+      - name: channel
+        description: "Sales channel where the order was placed: web, mobile_app or marketplace."
+      - name: shipping_country
+        description: "Country the order is shipped to, ISO-2 code (FR, BE, DE, ES)."
+      - name: total_amount_eur
+        description: "{{ doc('gross_revenue') }}"
+
+  - name: stg_order_items
+    description: "One row per product line of an order (which product, how many, at which unit price)."
+    meta:
+      owner: "Sara Martin (Head of Sales)"
+      steward: "Karim Benali (Analytics Engineer)"
+      domain: sales
+      tier: silver
+    columns:
+      - name: order_item_id
+        description: "Technical identifier of the order line."
+        data_tests: [unique, not_null]
+      - name: order_id
+        description: "Order this line belongs to (link to stg_orders.order_id)."
+      - name: product_id
+        description: "Product sold on this line (link to stg_products.product_id)."
+      - name: quantity
+        description: "Number of units of the product on this line."
+      - name: unit_price_eur
+        description: "Price of one unit in EUROS, VAT included, 2 decimals."
+
+  - name: stg_payments
+    description: "One row per payment event from the payment provider (captured or refunded). Amounts are in EUROS with 2 decimals - NOT cents."
+    meta:
+      owner: "Paul Girard (Head of Finance)"
+      steward: "Karim Benali (Analytics Engineer)"
+      domain: finance
+      tier: gold
+    columns:
+      - name: payment_id
+        description: "Technical identifier of the payment event."
+        data_tests: [unique, not_null]
+      - name: order_id
+        description: "Order paid or refunded by this event (link to stg_orders.order_id)."
+      - name: payment_date
+        description: "Date the payment was captured or refunded (DATE)."
+      - name: method
+        description: "Payment method: card, paypal, apple_pay or bank_transfer."
+      - name: amount
+        description: "Amount of the payment event in EUROS (EUR) with 2 decimals, VAT included - NOT cents. Always positive, the sign is given by payment_status. A switch to cents (x100) is the ShopFast 'cents incident'."
+      - name: currency
+        description: "ISO currency code. Only EUR is accepted."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['EUR']
+      - name: card_last4
+        description: "Last 4 digits of the payment card (text, keeps leading zeros). Payment card data: restricted. Known issue: also filled for paypal and bank transfers."
+        tags: ['pii']
+        meta: {classification: restricted}
+      - name: payment_status
+        description: "captured = money received from the customer, refunded = money sent back to the customer."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['captured', 'refunded']
+
+  - name: stg_products
+    description: "Product catalogue with list prices: one row per product sold by ShopFast."
+    meta:
+      owner: "Head of Merchandising"
+      steward: "Karim Benali (Analytics Engineer)"
+      domain: product
+      tier: silver
+    columns:
+      - name: product_id
+        description: "Technical identifier of the product."
+        data_tests: [unique, not_null]
+      - name: sku
+        description: "Stock keeping unit: the product reference used in the warehouse."
+      - name: product_name
+        description: "Commercial name of the product shown on the shop."
+      - name: category
+        description: "Product category, first letter upper-case."
+      - name: list_price_eur
+        description: "Catalogue price of one unit in EUROS, VAT included, 2 decimals."
+      - name: supplier
+        description: "Company that supplies the product (business contact, not personal data)."
+      - name: is_active
+        description: "TRUE if the product is currently sold on the shop."
