@@ -1,0 +1,34 @@
+BEGIN
+NOTICE:  schema "governance" already exists, skipping
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+REVOKE
+DO
+COMMIT
+               check               | n 
+-----------------------------------+---
+ customers with identity left      | 0
+ tickets left                      | 0
+ marketing rows left               | 0
+ card digits left                  | 0
+ analytics customers left          | 0
+ any table still holding her email | 0
+(6 rows)
+
+ log_id |  request_id   |          executed_at          |  executed_by   |            table_name            |                    action                     | rows_affected |                               legal_basis                                
+--------+---------------+-------------------------------+----------------+----------------------------------+-----------------------------------------------+---------------+--------------------------------------------------------------------------
+      1 | DSAR-2026-014 | 2026-12-01 07:27:46.278602+00 | shopfast_admin | governance.marketing_suppression | INSERT keyed hash                             |             1 | Art. 21 objection: never contact again
+      2 | DSAR-2026-014 | 2026-12-01 07:27:46.278602+00 | shopfast_admin | raw.support_tickets              | DELETE                                        |             2 | Art. 17.1: purpose ended, no retention obligation
+      3 | DSAR-2026-014 | 2026-12-01 07:27:46.278602+00 | shopfast_admin | raw.marketing_campaign_export    | DELETE                                        |             1 | Art. 17.1 + art. 21: consent withdrawn
+      4 | DSAR-2026-014 | 2026-12-01 07:27:46.278602+00 | shopfast_admin | raw.payments                     | ANONYMISE card_last4, KEEP amounts            |             9 | Art. 17.3.b: accounting records kept 10 years (Code de commerce L123-22)
+      5 | DSAR-2026-014 | 2026-12-01 07:27:46.278602+00 | shopfast_admin | raw.orders                       | KEEP                                          |             9 | Art. 17.3.b: accounting records kept 10 years (Code de commerce L123-22)
+      6 | DSAR-2026-014 | 2026-12-01 07:27:46.278602+00 | shopfast_admin | raw.order_items                  | KEEP                                          |            15 | Art. 17.3.b: accounting records kept 10 years (Code de commerce L123-22)
+      7 | DSAR-2026-014 | 2026-12-01 07:27:46.278602+00 | shopfast_admin | raw.customers                    | ANONYMISE (all columns except id and country) |             2 | Art. 17.1; id + country kept only to link the invoices
+      8 | DSAR-2026-014 | 2026-12-01 07:27:46.278602+00 | shopfast_admin | analytics.customers              | DELETE                                        |             2 | Art. 17.1: derived copy, no retention obligation
+(8 rows)
+
+Tickets of customer 10423: 0 | PII findings: 0
+PRESIDIO RE-SCAN: CLEAN - no PII left
+Tickets of customer 11233: 0 | PII findings: 0
+PRESIDIO RE-SCAN: CLEAN - no PII left

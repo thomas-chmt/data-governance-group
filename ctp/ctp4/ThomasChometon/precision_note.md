@@ -1,0 +1,5 @@
+# Presidio precision note (20 + 20 findings checked by hand in the untuned run, `pii_findings_baseline.csv`)
+
+1. **DATE_TIME: 3 / 20 real PII (precision 15 %).** The 3 are birth dates in `agent_notes`; the 17 others are order numbers (`702078`), a postal code and pieces of phone and card numbers. On the whole file, 539 of the 601 DATE_TIME hits were in `message`, where they are noise.
+2. **PERSON: 18 / 20 real names (precision 90 %).** The 2 others ("Saint Emmanuelboeuf", "Robertnec") are towns inside a postal address: still personal data, but the wrong type. Recall was the bigger problem: the small model missed 42 of the 109 first names signed after "Thanks,", and missed Belgian landlines (`+3268…`).
+3. **Tuning in `presidio_scan.py`:** DATE_TIME only in `agent_notes`, plus 3 custom recognizers (postal address, international phone, name after "Thanks,"/"Name on the account:") and BE/ES phones. Findings went from 1,011 noisy hits to 585. After redaction, a regex check finds 0 phones, emails, IBANs, cards, signed first names or birth dates left in `support_tickets_redacted.csv`.

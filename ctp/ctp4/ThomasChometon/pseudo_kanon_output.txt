@@ -1,0 +1,14 @@
+Part A - re-identified with a list of 600 emails: plain SHA-256 = 604 of 1185 rows
+         same attack on HMAC-SHA256 with a secret key  = 0 of 1185 rows
+         -> SHA-256 is public and deterministic: hash(known email) = stored hash. HMAC needs the key;
+            it is still PSEUDONYMISATION (whoever holds the key can re-identify), so GDPR still applies.
+
+Part B - postal code + birth year + tier       unique (k=1): 1079 of 1185 (91%) | k<5: 1185 (100%) | median k = 1
+B1 - department + decade + tier                unique (k=1):  675 of 1185 (57%) | k<5: 1169 (99%) | median k = 1
+B2 - country + decade + tier                   unique (k=1):   20 of 1185 (2%) | k<5:  143 (12%) | median k = 18
+B3 - suppress k<5 -> export of 1042 rows, 143 rows lost (12%), min k = 5
+
+When is an export anonymous enough to leave ShopFast?
+ 1. Only when every combination of quasi-identifiers covers at least 5 people (k>=5, 10 for sensitive data) and no direct identifier or hash is left.
+ 2. Hashes and IDs are pseudonymisation, not anonymisation: if a key or a lookup list can link a row back, GDPR still applies.
+ 3. Check it on the real file before every export (this script), accept the loss of detail, and let the DPO sign off; otherwise share aggregates only.
